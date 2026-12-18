@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Moodyfin</title></head>
+<body>
+<div id="moodyfinHome" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button,emby-select">
+  <div data-role="content">
+    <div class="content-primary" style="max-width:36em">
+      <h1>Moodyfin</h1>
+      <p id="moodyfinHint">Choose which row appears first on Home for everyone using Moodyfin.</p>
+      <form id="moodyfinForm">
+        <div class="selectContainer">
+          <label class="selectLabel" for="moodyfinOrder">First row</label>
+          <select id="moodyfinOrder" is="emby-select" class="emby-select-withcolor emby-select" aria-describedby="moodyfinHint" disabled>
+            <option value="jellyfin.continue">Continue Watching</option>
+            <option value="jellyfin.latest">Latest Movies</option>
+          </select>
+        </div>
+        <ol aria-label="Home preview" aria-live="polite" style="line-height:2;margin-block:1.5em" hidden>
+          <li></li><li></li>
+        </ol>
+        <button type="submit" is="emby-button" class="raised button-submit emby-button" disabled>Save order</button>
+        <button type="button" is="emby-button" class="raised emby-button" disabled>Reload</button>
+        <p role="status" aria-live="polite" aria-atomic="true"></p>
+      </form>
+    </div>
+  </div>
+  <script>
+  (() => {
+    const page = document.getElementById('moodyfinHome');
+    const form = page.querySelector('form');
+    const order = form.querySelector('select');
+    const preview = form.querySelector('ol');
+    const [save, reload] = form.querySelectorAll('button');
+    const status = form.querySelector('[role=status]');
+    const url = ApiClient.getUrl('Moodyfin/v1/admin/settings');
+    let saved, pending, busy = false;
+
+    function display(message) {
+      order.disabled = busy || !saved || !!pending;
+      save.disabled = busy || !saved || order.value === saved.values.rowOrder[0];
+      save.textContent = pending && !busy ? 'Retry save' : 'Save order';
+      reload.disabled = busy;
+      preview.hidden = !saved;
+      const first = order.selectedIndex;
+      preview.children[0].textContent = order.options[first].text;
+      preview.children[1].textContent = order.options[1 - first].text;
+      status.textContent = message;
+    }
+
+    async function load() {
+      if (busy) return;
+      busy = true;
+      pending = null;
+      saved = null;
+      display('Loading order...');
+      try {
+        saved = await ApiClient.ajax({ type: 'GET', url, dataType: 'json' });
+        order.value = saved.values.rowOrder[0];
+      } catch {
+        saved = null;
+      }
+      busy = false;
+      display(saved ? '' : 'Could not load the order. Check access and reload.');
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || save.disabled) return;
+      if (!pending) {
+        const rowOrder = [order.value, order.options[1 - order.selectedIndex].value];
+        const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+        pending = { key, etag: '"' + saved.revision + '"', data: JSON.stringify({ values: { rowOrder } }) };
+      }
+      busy = true;
+      display('Saving order...');
+      let message;
+      try {
+        saved = await ApiClient.ajax({ type: 'PATCH', url, dataType: 'json', contentType: 'application/json',
+          headers: { 'If-Match': pending.etag, 'Idempotency-Key': pending.key }, data: pending.data });
+        pending = null;
+        message = 'Home order saved.';
+      } catch (error) {
+        if (error && error.status >= 400 && error.status < 500 && error.status !== 408) {
+          pending = null;
+          saved = null;
+          message = error.status === 412 ? 'The order changed elsewhere. Reload before editing.' : 'Save rejected. Check access and reload.';
+        } else {
+          message = 'Save not confirmed. Retry the same save or reload to check.';
+        }
+      }
+      busy = false;
+      display(message);
+    });
+    order.addEventListener('change', () => display(''));
+    reload.addEventListener('click', load);
+    page.addEventListener('pageshow', load);
+  })();
+  </script>
+</div>
+</body>
+</html>

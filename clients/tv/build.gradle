@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'org.moodyfin.tv'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'org.moodyfin.tv'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions.unitTests.includeAndroidResources = true
+}
+
+// Resolve the runtime and resource SDKs through Gradle, not Robolectric's separate HTTP client.
+configurations {
+    runtimeSdk34 { transitive = false }
+    runtimeSdk35 { transitive = false }
+}
+def sdkDir = layout.buildDirectory.dir('test-sdks')
+def testSdks = tasks.register('prepareTestSdks', Sync) {
+    from configurations.runtimeSdk34, configurations.runtimeSdk35
+    into sdkDir
+}
+tasks.withType(Test).configureEach {
+    dependsOn testSdks
+    systemProperty 'robolectric.dependency.dir', sdkDir.get().asFile.absolutePath
+    systemProperty 'robolectric.offline', 'true'
+}
+
+dependencies {
+    runtimeSdk34 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i7'
+    runtimeSdk35 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7'
+    compileOnly 'androidx.annotation:annotation:1.6.0'
+    implementation 'androidx.media3:media3-exoplayer:1.6.1'
+    implementation 'androidx.media3:media3-datasource-okhttp:1.6.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

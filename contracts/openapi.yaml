@@ -1,0 +1,2526 @@
+openapi: 3.1.0
+info:
+  title: Moodyfin control plane (proposed)
+  version: 0.3.0
+  description: |
+    Design contract with a smaller installed subset. The local engineering candidate
+    implements bootstrap, rows, admin settings, preferences and discovery/query.
+    Request reads and actions authenticate but return 503 requests_disabled without
+    a qualified adapter. Other operations are proposed, not deployed.
+    Server identity, policy and object access must be verified for each operation.
+    Never infer a permission from the presence of an action, row or capability.
+servers:
+- url: '{jellyfinBase}/Moodyfin/v1'
+  description: Trusted absolute Jellyfin URL including any proxy subpath, without a trailing slash.
+  variables:
+    jellyfinBase:
+      default: https://example.invalid/jf
+security:
+- JellyfinAuth: []
+paths:
+  /bootstrap:
+    get:
+      operationId: getBootstrap
+      summary: Authenticated capability and layout negotiation
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bootstrap'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+  /rows/{rowId}:
+    get:
+      operationId: getRowsRowid
+      summary: Authorized row page
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowPage'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: rowId
+        in: path
+        required: true
+        schema:
+          type: string
+      - &id001
+        name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - &id002
+        name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+  /search:
+    get:
+      operationId: getSearch
+      summary: Library and external search
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchPage'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 256
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - library
+          - catalog
+          - hybrid
+      - *id001
+      - *id002
+  /items/{itemKey}:
+    get:
+      operationId: getItemsItemkey
+      summary: Authorized item detail
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: itemKey
+        in: path
+        required: true
+        schema:
+          type: string
+  /items/{itemKey}/segments:
+    get:
+      operationId: getItemsItemkeySegments
+      summary: Validated native media segments
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentList'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: itemKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: mediaSourceId
+        in: query
+        required: true
+        schema:
+          type: string
+  /actions:
+    post:
+      operationId: postActions
+      summary: Allowlisted typed action; reauthorize and reconcile
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Action'
+  /requests:
+    get:
+      operationId: getRequests
+      summary: Authorized requests
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Requests'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - *id001
+      - *id002
+  /requests/{requestId}:
+    get:
+      operationId: getRequestsRequestid
+      summary: Authorized request status
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+  /profiles:
+    get:
+      operationId: getProfiles
+      summary: Authenticated account and policy
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+  /preferences:
+    get:
+      operationId: getPreferences
+      summary: Effective preferences
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag: {required: true, schema: {type: string}, description: Strong quoted revision for this principal and device.}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+    patch:
+      operationId: patchPreferences
+      summary: Update scoped preferences
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag: {required: true, schema: {type: string}, description: Strong quoted revision for this principal and device.}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 128}
+      - name: If-Match
+        in: header
+        required: true
+        description: Strong quoted validator for this resource; use the quoted provider revision for a provider from the list.
+        schema: {type: string, minLength: 3}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencePatch'
+  /guide:
+    get:
+      operationId: getGuide
+      summary: Authorized channel guide
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guide'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      parameters:
+      - name: startAt
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: endAt
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - *id001
+      - *id002
+  /discovery/query:
+    post:
+      operationId: postDiscoveryQuery
+      summary: Read-only grounded discovery
+      tags:
+      - viewer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoveryQuery'
+  /admin/providers:
+    get:
+      operationId: getAdminProviders
+      summary: Redacted admin provider inventory
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderList'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+  /admin/providers/{providerId}:
+    put:
+      operationId: putAdminProvidersProviderid
+      summary: Validate provider configuration
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag: {required: true, schema: {type: string}, description: Strong quoted provider revision.}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+      parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 128}
+      - name: If-Match
+        in: header
+        required: true
+        description: Strong quoted validator for this resource; use the quoted provider revision for a provider from the list.
+        schema: {type: string, minLength: 3}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderPatch'
+  /admin/providers/{providerId}/probe:
+    post:
+      operationId: postAdminProvidersProvideridProbe
+      summary: Bounded provider probe
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Capability'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+      parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema:
+          type: string
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      summary: Global settings
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag: {required: true, schema: {type: string}, description: Strong quoted settings revision.}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSettings'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+    patch:
+      operationId: patchAdminSettings
+      summary: Update global settings
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag: {required: true, schema: {type: string}, description: Strong quoted settings revision.}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSettings'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 128}
+      - name: If-Match
+        in: header
+        required: true
+        description: Strong quoted validator for this resource; use the quoted provider revision for a provider from the list.
+        schema: {type: string, minLength: 3}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSettingsPatch'
+  /admin/jobs:
+    get:
+      operationId: getAdminJobs
+      summary: Redacted job status
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jobs'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+  /admin/jobs/{jobId}/cancel:
+    post:
+      operationId: postAdminJobsJobidCancel
+      summary: Cancel allowed background job
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+  /admin/health:
+    get:
+      operationId: getAdminHealth
+      summary: Redacted admin health
+      tags:
+      - admin
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or hidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Stale revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-required-role: administrator
+components:
+  securitySchemes:
+    JellyfinAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Standard Jellyfin MediaBrowser authorization using SDK and session
+        token; validate against pinned server contract.
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        retryable:
+          type: boolean
+        retryAfterSeconds:
+          type: integer
+          minimum: 0
+      required:
+      - code
+      - message
+      - correlationId
+      - retryable
+    Capability:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+          - ready
+          - degraded
+          - unavailable
+          - disabled
+          - unsupported
+        reasonCode:
+          type: string
+        lastCheckedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - status
+    ItemRef:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - library
+          - external
+        itemKey:
+          type: string
+        mediaType:
+          type: string
+          enum:
+          - movie
+          - series
+          - season
+          - episode
+          - channel
+          - collection
+          - playlist
+          - other
+        title:
+          type: string
+        year:
+          type: integer
+        jellyfinId:
+          type: string
+        externalNamespace:
+          type: string
+        externalId:
+          type: string
+      required:
+      - kind
+      - itemKey
+      - mediaType
+      - title
+      oneOf:
+      - properties:
+          kind:
+            const: library
+        required:
+        - jellyfinId
+      - properties:
+          kind:
+            const: external
+        required:
+        - externalNamespace
+        - externalId
+        not:
+          required:
+          - jellyfinId
+    Availability:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+          - playable
+          - partial
+          - requestable
+          - requested
+          - unavailable
+          - unknown
+        lastConfirmedAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+        region:
+          type: string
+      required:
+      - state
+    Card:
+      type: object
+      if:
+        properties:
+          ref:
+            properties:
+              kind: {const: external}
+      then:
+        properties:
+          availability:
+            properties:
+              state:
+                not: {const: playable}
+          allowedActions:
+            items:
+              not: {enum: [play, resume, restart]}
+      properties:
+        ref:
+          $ref: '#/components/schemas/ItemRef'
+        availability:
+          $ref: '#/components/schemas/Availability'
+        artRef:
+          type: string
+        badges:
+          type: array
+          items:
+            type: string
+        allowedActions:
+          type: array
+          items:
+            type: string
+        progressMs:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+      required:
+      - ref
+      - availability
+      - allowedActions
+    RowDescriptor:
+      type: object
+      properties:
+        rowId:
+          type: string
+        kind:
+          type: string
+        title:
+          type: string
+        capability:
+          type: string
+        source:
+          type: string
+        order:
+          type: integer
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        locked:
+          type: boolean
+        defaultVisible:
+          type: boolean
+      required:
+      - rowId
+      - kind
+      - title
+      - source
+      - order
+      - pageSize
+    Preferences:
+      type: object
+      properties:
+        revision:
+          type: string
+        values:
+          type: object
+          additionalProperties: true
+        lockedKeys:
+          type: array
+          items:
+            type: string
+        editableKeys:
+          type: array
+          items:
+            type: string
+      required:
+      - revision
+      - values
+      - lockedKeys
+      - editableKeys
+    Bootstrap:
+      type: object
+      properties:
+        serverId:
+          type: string
+        contractMin:
+          type: string
+        contractMax:
+          type: string
+        policyRevision:
+          type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/RowDescriptor'
+        preferences:
+          $ref: '#/components/schemas/Preferences'
+        navigation:
+          type: array
+          items:
+            type: string
+      required:
+      - serverId
+      - contractMin
+      - contractMax
+      - policyRevision
+      - capabilities
+      - rows
+      - preferences
+      - navigation
+    RowPage:
+      type: object
+      properties:
+        rowId:
+          type: string
+        revision:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        nextCursor:
+          type: string
+        partial:
+          type: boolean
+        warnings:
+          type: array
+          items:
+            type: string
+        asOf:
+          type: string
+          format: date-time
+      required:
+      - rowId
+      - revision
+      - items
+      - partial
+      - asOf
+    SearchPage:
+      type: object
+      properties:
+        library:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        external:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        nextCursor:
+          type: string
+        partial:
+          type: boolean
+        warnings:
+          type: array
+          items:
+            type: string
+      required:
+      - library
+      - external
+      - partial
+    Detail:
+      type: object
+      properties:
+        card:
+          $ref: '#/components/schemas/Card'
+        overview:
+          type: string
+        runtimeMs:
+          type: integer
+          minimum: 0
+        ratings:
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+              value:
+                type: number
+              scale:
+                type: number
+            required:
+            - source
+            - value
+            - scale
+        offers:
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+              region:
+                type: string
+              type:
+                type: string
+                enum:
+                - subscription
+                - rental
+                - purchase
+                - free
+                - unknown
+              asOf:
+                type: string
+                format: date-time
+            required:
+            - source
+            - region
+            - type
+            - asOf
+      required:
+      - card
+    Segment:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - intro
+          - recap
+          - credits
+          - preview
+          - commercial
+          - unknown
+        startMs:
+          type: integer
+          minimum: 0
+        endMs:
+          type: integer
+          minimum: 1
+        mediaSourceId:
+          type: string
+        source:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+      required:
+      - type
+      - startMs
+      - endMs
+      - mediaSourceId
+    SegmentList:
+      type: object
+      properties:
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Segment'
+      required:
+      - segments
+    Action:
+      type: object
+      additionalProperties: false
+      if:
+        properties:
+          type: {const: request.submit}
+      then:
+        properties:
+          parameters:
+            type: object
+            additionalProperties: false
+            required: [proposalId, confirmed]
+            properties:
+              proposalId: {type: string, minLength: 1, maxLength: 256, pattern: '\S'}
+              confirmed: {const: true}
+      properties:
+        type:
+          type: string
+          enum:
+          - favorite.set
+          - watchlist.set
+          - watched.set
+          - request.propose
+          - request.submit
+          - request.cancel
+          - request.approve
+          - request.deny
+          - recommendation.feedback
+          - row.preference
+        targetKey:
+          type: string
+        parameters:
+          type: object
+          additionalProperties: true
+      required:
+      - type
+      - targetKey
+      - parameters
+    ActionResult:
+      type: object
+      if:
+        properties:
+          outcome: {const: proposed}
+      then:
+        required: [proposalId]
+        properties:
+          proposalId: {type: string, minLength: 1, maxLength: 256, pattern: '\S'}
+      properties:
+        outcome:
+          type: string
+          enum:
+          - accepted
+          - proposed
+          - completed
+          - pending
+          - unknown
+        correlationId:
+          type: string
+        requestId:
+          type: string
+        proposalId:
+          type: string
+        revision:
+          type: string
+      required:
+      - outcome
+      - correlationId
+    Request:
+      type: object
+      properties:
+        requestId:
+          type: string
+        item:
+          $ref: '#/components/schemas/ItemRef'
+        seasons:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        state:
+          type: string
+          enum:
+          - proposed
+          - pendingApproval
+          - approved
+          - processing
+          - partiallyAvailable
+          - available
+          - declined
+          - cancelled
+          - failed
+          - unknown
+        updatedAt:
+          type: string
+          format: date-time
+        allowedActions:
+          type: array
+          items:
+            type: string
+      required:
+      - requestId
+      - item
+      - state
+      - updatedAt
+      - allowedActions
+    Requests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+        nextCursor:
+          type: string
+      required:
+      - items
+    Profile:
+      type: object
+      properties:
+        subjectId:
+          type: string
+        restricted:
+          type: boolean
+        preferences:
+          $ref: '#/components/schemas/Preferences'
+        switchRequiresAuth:
+          type: boolean
+      required:
+      - subjectId
+      - restricted
+      - preferences
+      - switchRequiresAuth
+    PreferencePatch:
+      type: object
+      additionalProperties: false
+      description: A device default inherits the user order. A user default inherits the Dashboard order.
+      if:
+        properties:
+          scope: {const: user}
+      then:
+        properties:
+          values:
+            properties:
+              reduceMotion: {type: boolean}
+      properties:
+        scope: {type: string, enum: [user, device]}
+        values:
+          type: object
+          minProperties: 1
+          additionalProperties: false
+          properties:
+            homeFirst: {type: string, enum: [default, jellyfin.continue, jellyfin.latest]}
+            reduceMotion: {type: [boolean, 'null']}
+      required:
+      - scope
+      - values
+    Guide:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: object
+            properties:
+              channel:
+                $ref: '#/components/schemas/Card'
+              programs:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    startAt:
+                      type: string
+                      format: date-time
+                    endAt:
+                      type: string
+                      format: date-time
+                  required:
+                  - title
+                  - startAt
+                  - endAt
+            required:
+            - channel
+            - programs
+        nextCursor:
+          type: string
+      required:
+      - channels
+    DiscoveryQuery:
+      type: object
+      additionalProperties: false
+      description: Empty text selects personalized results. Year endpoints are inclusive and ordered. The candidate does not persist conversations.
+      properties:
+        query:
+          type: string
+          maxLength: 256
+          pattern: '^[^\x00-\x1f\x7f-\x9f]*$'
+        conversationId:
+          type: string
+          maxLength: 128
+        filters:
+          type: object
+          additionalProperties: false
+          properties:
+            mediaType: {type: string, enum: [movie, episode]}
+            genre: {type: string, minLength: 1, maxLength: 64, pattern: '\S'}
+            yearFrom: {type: integer, minimum: 1, maximum: 9999}
+            yearTo: {type: integer, minimum: 1, maximum: 9999}
+            maxRuntimeMinutes: {type: integer, minimum: 1, maximum: 1440}
+            unwatchedOnly: {type: boolean}
+            favoritesOnly: {type: boolean}
+            limit: {type: integer, minimum: 1, maximum: 50, default: 20}
+      required:
+      - query
+    DiscoveryResult:
+      type: object
+      properties:
+        conversationId:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        refinements:
+          type: array
+          items:
+            type: string
+        mode:
+          type: string
+          enum:
+          - semantic
+          - deterministic
+        partial:
+          type: boolean
+      required:
+      - results
+      - mode
+      - partial
+    ProviderSettings:
+      description: Only shared nonsecret options. Extend with an explicitly reviewed provider schema before adding any other field.
+      type: object
+      additionalProperties: false
+      properties:
+        timeoutMs: {type: integer, minimum: 100, maximum: 2000}
+    Provider:
+      type: object
+      additionalProperties: false
+      properties:
+        providerId:
+          type: string
+        adapterVersion:
+          type: string
+        upstreamVersion:
+          type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+        revision:
+          type: string
+        enabled:
+          type: boolean
+        secretConfigured:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/ProviderSettings'
+      required:
+      - providerId
+      - adapterVersion
+      - revision
+      - enabled
+      - secretConfigured
+      - capabilities
+    ProviderList:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+      required:
+      - providers
+    ProviderPatch:
+      type: object
+      additionalProperties: false
+      description: Send at most one secret operation per revision. Reject unknown secret names for the target adapter.
+      not:
+        required: [replaceSecrets, clearSecrets]
+      properties:
+        enabled:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/ProviderSettings'
+        replaceSecrets:
+          type: object
+          additionalProperties:
+            type: string
+            writeOnly: true
+        clearSecrets:
+          type: array
+          items:
+            type: string
+      required:
+      - enabled
+      - settings
+    AdminSettingsPatch:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values:
+          type: object
+          additionalProperties: false
+          required: [rowOrder]
+          properties:
+            rowOrder:
+              type: array
+              uniqueItems: true
+              minItems: 2
+              maxItems: 2
+              items: {enum: [jellyfin.continue, jellyfin.latest]}
+    AdminSettings:
+      type: object
+      properties:
+        revision:
+          type: string
+        values:
+          type: object
+          additionalProperties: true
+        lockedKeys:
+          type: array
+          items:
+            type: string
+      required:
+      - revision
+      - values
+      - lockedKeys
+    Job:
+      type: object
+      properties:
+        jobId:
+          type: string
+        type:
+          type: string
+        resourceClass:
+          type: string
+        state:
+          type: string
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+        reasonCode:
+          type: string
+      required:
+      - jobId
+      - type
+      - resourceClass
+      - state
+    Jobs:
+      type: object
+      properties:
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Job'
+      required:
+      - jobs
+    Health:
+      type: object
+      properties:
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+        resourceAdmission:
+          type: string
+          enum:
+          - ready
+          - shadow
+          - unavailable
+          - disabled
+          - unknown
+      required:
+      - capabilities
+      - resourceAdmission

@@ -1,0 +1,124 @@
+{
+  "bootstrap": {
+    "serverId": "synthetic-server",
+    "contractMin": "1.0",
+    "contractMax": "1.0",
+    "policyRevision": "p1",
+    "capabilities": [
+      {
+        "id": "seerr.requests",
+        "status": "unavailable",
+        "reasonCode": "provider_offline"
+      }
+    ],
+    "rows": [
+      {
+        "rowId": "jellyfin.continue",
+        "kind": "continueWatching",
+        "title": "Continue Watching",
+        "source": "jellyfin",
+        "order": 0,
+        "pageSize": 20
+      },
+      {
+        "rowId": "jellyfin.latest",
+        "kind": "horizontalCards",
+        "title": "Latest Movies",
+        "source": "jellyfin",
+        "order": 1,
+        "pageSize": 20
+      }
+    ],
+    "preferences": {
+      "revision": "r1",
+      "values": {},
+      "lockedKeys": [],
+      "editableKeys": []
+    },
+    "navigation": [
+      "home",
+      "library",
+      "search"
+    ]
+  },
+  "rowPages": [
+    {
+      "response": {
+        "rowId": "jellyfin.continue",
+        "revision": "r1",
+        "items": [{
+          "ref": {"kind": "library", "itemKey": "library:1", "mediaType": "movie", "title": "First Light", "jellyfinId": "00000000000000000000000000000001"},
+          "availability": {"state": "playable"},
+          "allowedActions": ["play"],
+          "progressMs": 95000
+        }],
+        "nextCursor": "synthetic-page-2",
+        "partial": false,
+        "asOf": "2026-12-18T12:00:00Z"
+      }
+    },
+    {
+      "cursor": "synthetic-page-2",
+      "response": {
+        "rowId": "jellyfin.continue",
+        "revision": "r1",
+        "items": [],
+        "nextCursor": "synthetic-page-3",
+        "partial": true,
+        "warnings": ["metadata_unavailable"],
+        "asOf": "2026-12-18T12:00:01Z"
+      }
+    },
+    {
+      "cursor": "synthetic-page-3",
+      "response": {
+        "rowId": "jellyfin.continue",
+        "revision": "r1",
+        "items": [{
+          "ref": {"kind": "library", "itemKey": "library:2", "mediaType": "movie", "title": "Second Light", "jellyfinId": "00000000000000000000000000000002"},
+          "availability": {"state": "playable"},
+          "allowedActions": ["play"],
+          "progressMs": 132000
+        }],
+        "partial": false,
+        "asOf": "2026-12-18T12:00:02Z"
+      }
+    }
+  ],
+  "expiredCursor": {
+    "code": "cursor_expired",
+    "message": "Refresh this row.",
+    "correlationId": "synthetic-cursor",
+    "retryable": false
+  },
+  "externalCard": {
+    "ref": {
+      "kind": "external",
+      "itemKey": "synthetic-external",
+      "mediaType": "movie",
+      "title": "Example Movie",
+      "externalNamespace": "tmdb",
+      "externalId": "123456"
+    },
+    "availability": {
+      "state": "requestable"
+    },
+    "allowedActions": [
+      "request.propose"
+    ]
+  },
+  "requestAction": {
+    "type": "request.submit",
+    "targetKey": "synthetic-external",
+    "parameters": {
+      "proposalId": "synthetic-proposal",
+      "confirmed": true
+    }
+  },
+  "error": {
+    "code": "provider_unavailable",
+    "message": "Requests temporarily unavailable",
+    "correlationId": "synthetic-correlation",
+    "retryable": true
+  }
+}

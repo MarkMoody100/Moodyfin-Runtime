@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Moodyfin.Application/Moodyfin.Application.csproj" />
+    <ProjectReference Include="../Moodyfin.JellyfinCompat/Moodyfin.JellyfinCompat.csproj" />
+    <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
+    <EmbeddedResource Include="Dashboard/*.html" />
+  </ItemGroup>
+</Project>

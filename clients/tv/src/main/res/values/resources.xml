@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Moodyfin TV</string>
+    <string name="timeline">Direct play   ·   %1$s / %2$s</string>
+    <string name="fixed_timeline">Direct play   ·   %1$s / %2$s   ·   Seek unavailable</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <style name="TvTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B1220</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorAccent">#73F5CA</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <item name="server" type="id" />
+    <item name="username" type="id" />
+    <item name="password" type="id" />
+    <item name="submit" type="id" />
+</resources>

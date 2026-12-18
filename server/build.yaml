@@ -1,0 +1,17 @@
+---
+name: "Moodyfin"
+guid: "5a56e5a2-1262-4007-95c7-2ca9cb95c097"
+version: "0.1.0.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "User-scoped home rows for Moodyfin clients."
+description: >
+  Continue Watching and Latest Movies from the local Jellyfin library,
+  with administrator-controlled row ordering.
+category: "General"
+owner: "Moodyfin"
+artifacts:
+  - "Moodyfin.Plugin.dll"
+  - "Moodyfin.Application.dll"
+  - "Moodyfin.JellyfinCompat.dll"
+changelog: "Initial local staging build."
