@@ -7,8 +7,11 @@ import subprocess
 import sys
 import tempfile
 
+ROOT = Path(__file__).resolve().parents[1]
 ACTIVITY = 'org.moodyfin.tv.debug/org.moodyfin.tv.MainActivity'
-APK = Path(__file__).resolve().parents[1] / 'clients/tv/build/outputs/apk/debug/MoodyfinTV-debug.apk'
+APK = ROOT / 'clients/tv/build/outputs/apk/debug/MoodyfinTV-debug.apk'
+ALPHA_ACTIVITY = 'org.moodyfin.tv/org.moodyfin.tv.MainActivity'
+ALPHA_APK = ROOT / 'artifacts/alpha/MoodyfinTV-0.1.0-alpha.1.apk'
 
 
 class Parser(argparse.ArgumentParser):
@@ -21,7 +24,8 @@ class Parser(argparse.ArgumentParser):
 def parse_args(argv):
     parser = Parser(prog='shield.py', description=__doc__, allow_abbrev=False)
     parser.add_argument('--serial', action='append', required=True, help='exact adb serial selected by the operator')
-    parser.add_argument('--sha256', action='append', required=True, help='trusted build SHA-256 for MoodyfinTV-debug.apk')
+    parser.add_argument('--sha256', action='append', required=True, help='trusted SHA-256 for the selected APK')
+    parser.add_argument('--alpha', action='store_true', help='select Alpha 1 instead of the default debug build')
     parser.add_argument('--install', action='store_true', help='install or replace while keeping app data')
     parser.add_argument('--launch', action='store_true', help='open the app after a successful --install')
     args = parser.parse_args(argv)
@@ -34,15 +38,15 @@ def parse_args(argv):
     return args
 
 
-def verified_apk(expected):
+def verified_apk(apk, expected):
     try:
-        if not APK.is_file():
+        if not apk.is_file():
             raise OSError
-        data = APK.read_bytes()
+        data = apk.read_bytes()
     except OSError:
-        raise RuntimeError('Cannot read local debug APK.') from None
+        raise RuntimeError('Cannot read selected local APK.') from None
     if not data or hashlib.sha256(data).hexdigest() != expected:
-        raise RuntimeError('Debug APK is empty or does not match the trusted SHA-256.')
+        raise RuntimeError('Selected APK is empty or does not match the trusted SHA-256.')
     return data
 
 
@@ -70,34 +74,38 @@ def check_ready(serial):
         raise RuntimeError('Could not confirm Android TV features (television and leanback).')
 
 
-def install(serial, data):
-    # Gradle may replace the build during readiness checks. Only install the bytes we hashed.
+def install(serial, apk, data):
+    # A build may be replaced during readiness checks. Only install the bytes we hashed.
     try:
         with tempfile.TemporaryDirectory() as folder:
-            snapshot = Path(folder) / APK.name
+            snapshot = Path(folder) / apk.name
             snapshot.write_bytes(data)
             result = adb(serial, 'install', 'install', '-r', str(snapshot), timeout=120)
     except OSError:
         raise RuntimeError('Could not stage or clean up the verified APK for install.') from None
     if result.splitlines()[-1:] != ['Success']:
         raise RuntimeError('adb did not confirm installation.')
-    print('PASS: verified debug APK installed.', flush=True)
 
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.alpha:
+        variant, apk, activity = 'alpha', ALPHA_APK, ALPHA_ACTIVITY
+    else:
+        variant, apk, activity = 'debug', APK, ACTIVITY
     try:
-        data = verified_apk(args.sha256)
+        data = verified_apk(apk, args.sha256)
         check_ready(args.serial)
         if not args.install:
-            print('PASS: verified APK and Android TV readiness (check-only).')
+            print(f'PASS: verified {variant} APK and Android TV readiness (check-only).')
             return 0
-        install(args.serial, data)
+        install(args.serial, apk, data)
+        print(f'PASS: verified {variant} APK installed.', flush=True)
         if args.launch:
-            result = adb(args.serial, 'launch', 'shell', 'am', 'start', '-W', '-n', ACTIVITY, timeout=30)
+            result = adb(args.serial, 'launch', 'shell', 'am', 'start', '-W', '-n', activity, timeout=30)
             if 'Status: ok' not in result.splitlines():
                 raise RuntimeError('adb did not confirm activity launch.')
-            print('PASS: debug activity launched.')
+            print(f'PASS: {variant} activity launched.')
     except RuntimeError as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1
