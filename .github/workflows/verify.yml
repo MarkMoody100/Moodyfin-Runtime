@@ -1,0 +1,75 @@
+name: Verify distribution
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# No secrets, deployment permissions, or interpolation of event data into shell commands.
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: Jellyfin plugin and disposable host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: server/global.json
+      - name: Check pinned contracts and offline tooling
+        run: |
+          sha256sum -c contracts/SHA256SUMS
+          python3 -B -W error -m unittest discover -s ops -p 'test_*.py'
+          shellcheck server/package.sh server/isolated-dotnet.sh clients/tv/build-tv.sh
+      - name: Restore locked packages, test and package
+        working-directory: server
+        run: |
+          dotnet restore tests/Moodyfin.Tests.csproj --locked-mode
+          dotnet test tests/Moodyfin.Tests.csproj -c Release --no-restore --nologo
+          sh package.sh
+      - name: Check catalog and installed package
+        run: |
+          python3 -I ops/catalog.py
+          python3 -I ops/stage.py
+      - name: Retain the candidate checksum only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin-checksum
+          path: server/artifacts/Moodyfin_0.1.0.0.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android TV debug and unsigned release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test, lint and assemble with pinned SDK and Gradle
+        env:
+          TV_TOOLS: ${{ runner.temp }}/tv-tools
+        run: |
+          python3 -I clients/tv/tests/check_boundary.py
+          clients/tv/build-tv.sh testDebugUnitTest testReleaseUnitTest lintDebug lintRelease assembleDebug assembleRelease --console=plain
+      - name: Hash the unsigned APK
+        working-directory: clients/tv/build/outputs/apk/release
+        run: sha256sum MoodyfinTV-release-unsigned.apk > unsigned.sha256
+      - name: Retain the candidate checksum only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-tv-checksum
+          path: clients/tv/build/outputs/apk/release/unsigned.sha256
+          if-no-files-found: error
+          retention-days: 7

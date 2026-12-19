@@ -19,6 +19,10 @@ SERIAL = '192.0.2.32:5555'
 APK_BYTES = b'fake debug build'
 DIGEST = hashlib.sha256(APK_BYTES).hexdigest()
 ARGS = ['--serial', SERIAL, '--sha256', DIGEST]
+ALPHA_BYTES = b'fake alpha build'
+ALPHA_DIGEST = hashlib.sha256(ALPHA_BYTES).hexdigest()
+ALPHA_ARGS = ['--alpha', '--serial', SERIAL, '--sha256', ALPHA_DIGEST]
+ALPHA_NAME = 'MoodyfinTV-0.1.0-alpha.1.apk'
 PROBES = [
     ['get-state'],
     ['shell', 'getprop', 'ro.build.version.sdk'],
@@ -46,8 +50,9 @@ class ShieldUsageTests(unittest.TestCase):
                 runpy.run_path(str(script), run_name='__main__')
         self.assertEqual(0, result.exception.code)
         run.assert_not_called()
-        for word in ('--serial', '--sha256', '--install', '--launch', 'check-only', 'trusted'):
+        for word in ('--serial', '--sha256', '--alpha', '--install', '--launch', 'check-only', 'trusted', 'debug'):
             self.assertIn(word, output.getvalue())
+        self.assertEqual(script.resolve().parents[1] / 'artifacts/alpha' / ALPHA_NAME, shield.ALPHA_APK)
 
 
 class ShieldTests(unittest.TestCase):
@@ -59,6 +64,11 @@ class ShieldTests(unittest.TestCase):
         apk_patch = patch.object(shield, 'APK', self.apk)
         apk_patch.start()
         self.addCleanup(apk_patch.stop)
+        self.alpha = Path(folder.name) / ALPHA_NAME
+        self.alpha.write_bytes(ALPHA_BYTES)
+        alpha_patch = patch.object(shield, 'ALPHA_APK', self.alpha)
+        alpha_patch.start()
+        self.addCleanup(alpha_patch.stop)
         run_patch = patch('subprocess.run')
         self.run_adb = run_patch.start()
         self.addCleanup(run_patch.stop)
@@ -71,7 +81,7 @@ class ShieldTests(unittest.TestCase):
             except SystemExit as exit_result:
                 status = exit_result.code
         self.output = output.getvalue()
-        for private in (SERIAL, DIGEST, str(self.apk), 'PRIVATE'):
+        for private in (SERIAL, DIGEST, ALPHA_DIGEST, str(self.apk), str(self.alpha), 'PRIVATE'):
             self.assertNotIn(private, self.output)
         return status
 
@@ -91,6 +101,41 @@ class ShieldTests(unittest.TestCase):
         self.assertEqual(0, self.invoke([*ARGS[:3], DIGEST.upper()]))
         self.assertIn('check-only', self.output)
         self.assert_commands(PROBES)
+
+    def test_alpha_requires_its_own_artifact_and_explicit_digest(self):
+        self.assertEqual(2, self.invoke(ALPHA_ARGS[:3]))
+        self.assertEqual(2, self.invoke(ALPHA_ARGS + ['--launch']))
+        self.assertEqual(1, self.invoke(ARGS + ['--alpha', '--install']))
+        self.alpha.unlink()
+        self.assertEqual(1, self.invoke(ALPHA_ARGS + ['--install']))
+        self.run_adb.assert_not_called()
+
+    def test_alpha_check_only_does_not_require_debug_build(self):
+        self.apk.unlink()
+        self.run_adb.side_effect = [reply(line) for line in READY]
+        self.assertEqual(0, self.invoke(ALPHA_ARGS))
+        self.assertIn('check-only', self.output)
+        self.assertIn('alpha', self.output)
+        self.assert_commands(PROBES)
+
+    def test_alpha_install_and_launch_use_selected_bytes_and_component(self):
+        def fake_adb(command, **kwargs):
+            if command[3] == 'install':
+                self.snapshot = Path(command[-1])
+                self.assertEqual(ALPHA_NAME, self.snapshot.name)
+                self.assertEqual(ALPHA_BYTES, self.snapshot.read_bytes())
+                return reply(INSTALLED)
+            if command[3:5] == ['shell', 'am']:
+                return reply('Status: ok')
+            self.alpha.write_bytes(b'changed after verification')
+            return reply(READY[PROBES.index(command[3:])])
+
+        self.run_adb.side_effect = fake_adb
+        self.assertEqual(0, self.invoke(ALPHA_ARGS + ['--install', '--launch']))
+        launch = [*LAUNCH[:-1], 'org.moodyfin.tv/org.moodyfin.tv.MainActivity']
+        self.assert_commands(PROBES + [['install', '-r', str(self.snapshot)], launch])
+        self.assertFalse(self.snapshot.exists())
+        self.assertNotIn('debug', self.output)
 
     def test_each_invalid_probe_blocks_install_and_launch(self):
         invalid = [
